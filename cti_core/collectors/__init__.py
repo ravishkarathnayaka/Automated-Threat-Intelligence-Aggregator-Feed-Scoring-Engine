@@ -37,20 +37,34 @@ from cti_core.collectors.bruteforceblocker_collector import BruteForceBlockerCol
 from cti_core.collectors.curated_intel_collector import CuratedIntelCollector
 from cti_core.collectors.threat_fox_asn_collector import ThreatFoxASNCollector
 from cti_core.collectors.maltiverse_ioc_collector import MaltiverseIOCCollector
+from cti_core.collectors.greynoise_riot_collector import GreyNoiseRIOTCollector
+from cti_core.collectors.pulsedive_ioc_collector import PulsediveIOCCollector
+from cti_core.collectors.binary_defense_collector import BinaryDefenseCollector
+from cti_core.collectors.stamparm_ipsum_collector import StamparmIPsumCollector
+from cti_core.collectors.firehol_level1_collector import FireHOLLevel1Collector
+from cti_core.collectors.talos_intel_collector import TalosIntelCollector
+from cti_core.collectors.cleanmx_phishing_collector import CleanMXPhishingCollector
 
 __all__ = [
     "BaseCollector",
     "BambenekC2Collector",
+    "BinaryDefenseCollector",
     "BotvrijCollector",
     "BruteForceBlockerCollector",
+    "CleanMXPhishingCollector",
     "CuratedIntelCollector",
     "DShieldScannerCollector",
     "EmergingThreatsCollector",
+    "FireHOLLevel1Collector",
+    "GreyNoiseRIOTCollector",
     "MalwareDomainListCollector",
     "MaltiverseIOCCollector",
     "MontySecurityC2Collector",
     "PhishStatsCollector",
+    "PulsediveIOCCollector",
     "RansomwareLiveCollector",
+    "StamparmIPsumCollector",
+    "TalosIntelCollector",
     "ThreatFoxASNCollector",
     "AbuseIPDBCollector",
     "BlocklistDeCollector",

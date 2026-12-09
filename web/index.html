@@ -739,6 +739,108 @@
           </div>
         </div>
 
+        <!-- Export 28: Fastly Next-Gen WAF ACL -->
+        <div class="export-card">
+          <div>
+            <div class="export-top">
+              <div class="export-title">Fastly Next-Gen WAF</div>
+              <span class="export-format">fastly-waf.json</span>
+            </div>
+            <p class="export-desc">
+              Fastly Next-Gen WAF / Signal Sciences Edge ACL JSON batch rules for distributed perimeter IP blocking.
+            </p>
+          </div>
+          <div class="export-actions">
+            <button class="nav-btn nav-btn-secondary" onclick="previewExport('fastly')">View Preview</button>
+            <button class="nav-btn nav-btn-amber" onclick="downloadExport('fastly')">Download .json</button>
+          </div>
+        </div>
+
+        <!-- Export 29: Akamai Edge Network List -->
+        <div class="export-card">
+          <div>
+            <div class="export-top">
+              <div class="export-title">Akamai AppSec List</div>
+              <span class="export-format">akamai-appsec.json</span>
+            </div>
+            <p class="export-desc">
+              Akamai Network Lists v2 JSON payload for Edge App &amp; API Protector CIDR block enforcement.
+            </p>
+          </div>
+          <div class="export-actions">
+            <button class="nav-btn nav-btn-secondary" onclick="previewExport('akamai')">View Preview</button>
+            <button class="nav-btn nav-btn-amber" onclick="downloadExport('akamai')">Download .json</button>
+          </div>
+        </div>
+
+        <!-- Export 30: HAProxy Edge ACL Map -->
+        <div class="export-card">
+          <div>
+            <div class="export-top">
+              <div class="export-title">HAProxy ACL Map</div>
+              <span class="export-format">haproxy-acl.map</span>
+            </div>
+            <p class="export-desc">
+              HAProxy Layer-4/7 ACL map directives for line-rate connection drop and host blocking.
+            </p>
+          </div>
+          <div class="export-actions">
+            <button class="nav-btn nav-btn-secondary" onclick="previewExport('haproxy')">View Preview</button>
+            <button class="nav-btn nav-btn-amber" onclick="downloadExport('haproxy')">Download .map</button>
+          </div>
+        </div>
+
+        <!-- Export 31: NGINX Geo Module Blocklist -->
+        <div class="export-card">
+          <div>
+            <div class="export-top">
+              <div class="export-title">NGINX Geo Blocklist</div>
+              <span class="export-format">nginx-geo.conf</span>
+            </div>
+            <p class="export-desc">
+              NGINX ngx_http_geo_module radix-tree IP blocklist configuration snippet for O(1) perimeter denial.
+            </p>
+          </div>
+          <div class="export-actions">
+            <button class="nav-btn nav-btn-secondary" onclick="previewExport('nginx')">View Preview</button>
+            <button class="nav-btn nav-btn-amber" onclick="downloadExport('nginx')">Download .conf</button>
+          </div>
+        </div>
+
+        <!-- Export 32: Imperva Cloud WAF Policy -->
+        <div class="export-card">
+          <div>
+            <div class="export-top">
+              <div class="export-title">Imperva Cloud WAF</div>
+              <span class="export-format">imperva-waf.json</span>
+            </div>
+            <p class="export-desc">
+              Imperva / Incapsula Cloud WAF ACL JSON policy targeting malicious threat IPs and domains.
+            </p>
+          </div>
+          <div class="export-actions">
+            <button class="nav-btn nav-btn-secondary" onclick="previewExport('imperva')">View Preview</button>
+            <button class="nav-btn nav-btn-amber" onclick="downloadExport('imperva')">Download .json</button>
+          </div>
+        </div>
+
+        <!-- Export 33: Google Chronicle SIEM Reference List -->
+        <div class="export-card">
+          <div>
+            <div class="export-top">
+              <div class="export-title">Google Chronicle SIEM</div>
+              <span class="export-format">chronicle-siem.txt</span>
+            </div>
+            <p class="export-desc">
+              Google Security Operations (Chronicle) Reference List payload for YARA-L UDM detection rules.
+            </p>
+          </div>
+          <div class="export-actions">
+            <button class="nav-btn nav-btn-secondary" onclick="previewExport('chronicle')">View Preview</button>
+            <button class="nav-btn nav-btn-amber" onclick="downloadExport('chronicle')">Download .txt</button>
+          </div>
+        </div>
+
       </div>
 
       <!-- Export Preview Box -->

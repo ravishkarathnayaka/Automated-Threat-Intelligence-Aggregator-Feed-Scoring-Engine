@@ -32,6 +32,14 @@ from cti_core.processors.tls_ja4ssh_fingerprint_processor import JA4SSHFingerpri
 from cti_core.processors.tls_sni_proxy_domain_fronting_detector import DomainFrontingDetector
 from cti_core.processors.subdomain_takeover_risk_processor import SubdomainTakeoverProcessor
 from cti_core.scoring.markov_decision_threat_mitigation import ThreatMitigationMDP
+from cti_core.processors.quic_ja4q_fingerprint_processor import JA4QFingerprintProcessor
+from cti_core.processors.dnssec_validation_processor import DNSSECValidationProcessor
+from cti_core.processors.spf_dmarc_spoofing_processor import SPFDMARCSpoofingProcessor
+from cti_core.processors.jwt_algorithm_confusion_processor import JWTAlgorithmConfusionProcessor
+from cti_core.scoring.huber_robust_aggregator import HuberRobustAggregator
+from cti_core.scoring.sprt_sequential_tester import SPRTSequentialTester
+from cti_core.scoring.jensen_shannon_divergence_scorer import JensenShannonDivergenceScorer
+from cti_core.scoring.shapley_feed_attribution import ShapleyFeedAttribution
 from cti_core.processors.normalizer import defang, identify_indicator_type, refang
 from cti_core.processors.punycode import PunycodeProcessor
 from cti_core.scoring.bayesian_scorer import BayesianScorer
@@ -53,7 +61,7 @@ BANNER = r"""
  \___ \|  _| |  \| | | |  | ||  \| |  _| | |       | |     | |  | | 
   ___) | |___| |\  | | |  | || |\  | |___| |___ ___| |___  | |  | | 
  |____/|_____|_| \_| |_| |___|_| \_|_____|_____|_____\____| |_| |___|
- Automated Threat Intelligence Aggregator & Feed Scoring Engine v3.5.0
+ Automated Threat Intelligence Aggregator & Feed Scoring Engine v5.0.0
 ======================================================================
 """
 
@@ -64,7 +72,7 @@ def build_parser() -> argparse.ArgumentParser:
         prog="cti-cli",
         description="SENTINEL CTI - Threat Intelligence & Feed Scoring Engine CLI Utility",
     )
-    parser.add_argument("--version", action="version", version="SENTINEL CTI Engine v3.5.0")
+    parser.add_argument("--version", action="version", version="SENTINEL CTI Engine v5.0.0")
     parser.add_argument("--banner", action="store_true", help="Print ASCII header banner")
     subparsers = parser.add_subparsers(dest="command", help="Available subcommands")
 
@@ -218,6 +226,43 @@ def build_parser() -> argparse.ArgumentParser:
     mdp_p = subparsers.add_parser("mdp-mitigate", help="Compute MDP optimal response action for threat confidence")
     mdp_p.add_argument("score", type=float, help="Threat confidence score (0-100)")
     mdp_p.add_argument("--impact", type=float, default=1.0, help="Business impact weight (default 1.0)")
+
+    # Command: ja4q
+    ja4q_p = subparsers.add_parser("ja4q", help="Evaluate HTTP/3 QUIC JA4Q transport fingerprint")
+    ja4q_p.add_argument("fingerprint", type=str, help="JA4Q fingerprint string")
+
+    # Command: dnssec
+    dnssec_p = subparsers.add_parser("dnssec", help="Evaluate DNSSEC validation state and downgrade risk")
+    dnssec_p.add_argument("status", type=str, help="Status (secure, insecure, bogus)")
+    dnssec_p.add_argument("--algorithm", type=str, default=None, help="Signing algorithm")
+    dnssec_p.add_argument("--has-ds", action="store_true", help="Parent zone publishes DS record")
+
+    # Command: spf-dmarc
+    spf_p = subparsers.add_parser("spf-dmarc", help="Evaluate SPF and DMARC domain spoofing posture")
+    spf_p.add_argument("--spf", type=str, default=None, help="SPF TXT record")
+    spf_p.add_argument("--dmarc", type=str, default=None, help="DMARC TXT record")
+
+    # Command: jwt-check
+    jwt_p = subparsers.add_parser("jwt-check", help="Inspect JWT header for algorithm confusion exploits")
+    jwt_p.add_argument("token", type=str, help="Raw JWT token string")
+
+    # Command: huber-score
+    huber_p = subparsers.add_parser("huber-score", help="Compute Huber M-estimator robust multi-feed consensus")
+    huber_p.add_argument("scores", type=str, help="Comma-separated feed scores (e.g. '90,91,89,10')")
+    huber_p.add_argument("--delta", type=float, default=10.0, help="Huber delta threshold")
+
+    # Command: sprt
+    sprt_p = subparsers.add_parser("sprt", help="Run Wald Sequential Probability Ratio Test on binary alerts")
+    sprt_p.add_argument("observations", type=str, help="Comma-separated binary verdicts (e.g. '1,1,1,0')")
+
+    # Command: js-drift
+    js_p = subparsers.add_parser("js-drift", help="Evaluate Jensen-Shannon divergence between threat distributions")
+    js_p.add_argument("p_dist", type=str, help="Baseline distribution CSV (e.g. '0.7,0.2,0.1')")
+    js_p.add_argument("q_dist", type=str, help="Observed distribution CSV (e.g. '0.1,0.3,0.6')")
+
+    # Command: shapley
+    shap_p = subparsers.add_parser("shapley", help="Compute exact Shapley value feed attributions")
+    shap_p.add_argument("feeds", type=str, help="Comma-separated feed=prob pairs (e.g. 'cisa_kev=0.9,urlhaus=0.7')")
     return parser
 
 
@@ -677,6 +722,56 @@ def main(args: Optional[List[str]] = None) -> int:
 
     elif parsed.command == "mdp-mitigate":
         res = ThreatMitigationMDP.evaluate_optimal_action(parsed.score, business_impact_weight=parsed.impact)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    elif parsed.command == "ja4q":
+        is_valid = JA4QFingerprintProcessor.is_valid_ja4q(parsed.fingerprint)
+        penalty, desc = JA4QFingerprintProcessor.evaluate(parsed.fingerprint)
+        print(json.dumps({"fingerprint": parsed.fingerprint, "is_valid": is_valid, "penalty_score": penalty, "classification": desc}, indent=2))
+        return 0
+
+    elif parsed.command == "dnssec":
+        anomalous, penalty, desc = DNSSECValidationProcessor.evaluate(parsed.status, parsed.algorithm, parsed.has_ds)
+        print(json.dumps({"status": parsed.status, "is_anomalous": anomalous, "risk_penalty": penalty, "description": desc}, indent=2))
+        return 0
+
+    elif parsed.command == "spf-dmarc":
+        risk, penalty, desc = SPFDMARCSpoofingProcessor.evaluate(parsed.spf, parsed.dmarc)
+        print(json.dumps({"is_high_spoof_risk": risk, "risk_penalty": penalty, "classification": desc}, indent=2))
+        return 0
+
+    elif parsed.command == "jwt-check":
+        flagged, penalty, desc = JWTAlgorithmConfusionProcessor.evaluate(parsed.token)
+        print(json.dumps({"is_vulnerable": flagged, "risk_penalty": penalty, "classification": desc}, indent=2))
+        return 0
+
+    elif parsed.command == "huber-score":
+        vals = [float(x.strip()) for x in parsed.scores.split(",") if x.strip()]
+        res = HuberRobustAggregator.aggregate(vals, delta=parsed.delta)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    elif parsed.command == "sprt":
+        obs = [int(x.strip()) for x in parsed.observations.split(",") if x.strip()]
+        res = SPRTSequentialTester.evaluate_stream(obs)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    elif parsed.command == "js-drift":
+        p = [float(x.strip()) for x in parsed.p_dist.split(",") if x.strip()]
+        q = [float(x.strip()) for x in parsed.q_dist.split(",") if x.strip()]
+        res = JensenShannonDivergenceScorer.evaluate(p, q)
+        print(json.dumps(res, indent=2))
+        return 0
+
+    elif parsed.command == "shapley":
+        feeds = {}
+        for pair in parsed.feeds.split(","):
+            if "=" in pair:
+                k, v = pair.split("=", 1)
+                feeds[k.strip()] = float(v.strip())
+        res = ShapleyFeedAttribution.compute_attributions(feeds)
         print(json.dumps(res, indent=2))
         return 0
 

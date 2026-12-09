@@ -25,16 +25,30 @@ from cti_core.scoring.hawkes_process_intensity import HawkesProcessIntensityMode
 from cti_core.scoring.bhattacharyya_distance_scorer import BhattacharyyaDistanceScorer
 from cti_core.scoring.shannon_entropy_anomaly_scorer import EntropyCompressionScorer
 from cti_core.scoring.markov_decision_threat_mitigation import ThreatMitigationMDP
+from cti_core.scoring.huber_robust_aggregator import HuberRobustAggregator
+from cti_core.scoring.jensen_shannon_divergence_scorer import JensenShannonDivergenceScorer
+from cti_core.scoring.sprt_sequential_tester import SPRTSequentialTester
+from cti_core.scoring.isolation_depth_anomaly_scorer import IsolationDepthAnomalyScorer
+from cti_core.scoring.ewma_control_chart_scorer import EWMAControlChartScorer
+from cti_core.scoring.shapley_feed_attribution import ShapleyFeedAttribution
+from cti_core.scoring.bayesian_changepoint_scorer import BayesianChangepointScorer
 
 __all__ = [
+    "BayesianChangepointScorer",
     "BayesianScorer",
     "BhattacharyyaDistanceScorer",
     "BrierScoreCalibrator",
     "CUSUMChangePointDetector",
     "DempsterShaferScorer",
+    "EWMAControlChartScorer",
     "EntropyCompressionScorer",
     "HawkesProcessIntensityModel",
+    "HuberRobustAggregator",
+    "IsolationDepthAnomalyScorer",
+    "JensenShannonDivergenceScorer",
+    "SPRTSequentialTester",
     "ScoringEngine",
+    "ShapleyFeedAttribution",
     "ThompsonSamplingBandit",
     "ThreatMitigationMDP",
     "WassersteinDriftEvaluator",

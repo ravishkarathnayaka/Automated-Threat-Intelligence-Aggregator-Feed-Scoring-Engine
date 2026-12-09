@@ -22,6 +22,10 @@ from cti_core.scoring.dirichlet_multinomial_scorer import DirichletMultinomialSc
 from cti_core.scoring.dempster_shafer_scorer import DempsterShaferScorer
 from cti_core.scoring.hawkes_process_intensity import HawkesProcessIntensityModel
 from cti_core.scoring.wasserstein_drift_evaluator import WassersteinDriftEvaluator
+from cti_core.scoring.huber_robust_aggregator import HuberRobustAggregator
+from cti_core.scoring.jensen_shannon_divergence_scorer import JensenShannonDivergenceScorer
+from cti_core.scoring.sprt_sequential_tester import SPRTSequentialTester
+from cti_core.scoring.shapley_feed_attribution import ShapleyFeedAttribution
 from cti_core.processors.beacon_jitter_analyzer import BeaconJitterAnalyzer
 from cti_core.scoring.kalman_confidence_filter import KalmanConfidenceFilter
 from cti_core.scoring.markov_threat_state import MarkovThreatStateModel, ThreatState
@@ -622,3 +626,116 @@ async def compute_wasserstein_drift(payload: WassersteinDriftRequest) -> Wassers
         is_drifted=drifted,
         classification=classification,
     )
+
+class HuberConsensusRequest(BaseModel):
+    scores: List[float] = Field(
+        default_factory=lambda: [88.0, 91.0, 89.5, 90.0, 12.0],
+        description="Feed confidence scores to aggregate robustly",
+    )
+    delta: float = Field(10.0, ge=1.0, le=50.0)
+
+
+class HuberConsensusResponse(BaseModel):
+    robust_score: float
+    arithmetic_mean: float
+    outlier_count: int
+    iterations: int
+
+
+@router.post(
+    "/scoring/huber-consensus",
+    response_model=HuberConsensusResponse,
+    summary="Compute Huber M-Estimator Robust Feed Consensus",
+    description="Compute outlier-resistant multi-feed consensus confidence score via IRLS Huber estimation.",
+)
+async def compute_huber_consensus(payload: HuberConsensusRequest) -> HuberConsensusResponse:
+    """Calculate outlier-resistant Huber consensus score."""
+    res = HuberRobustAggregator.aggregate(payload.scores, delta=payload.delta)
+    return HuberConsensusResponse(**res)
+
+
+class JensenShannonRequest(BaseModel):
+    p_dist: List[float] = Field(default_factory=lambda: [0.7, 0.2, 0.1])
+    q_dist: List[float] = Field(default_factory=lambda: [0.1, 0.3, 0.6])
+    drift_threshold: float = Field(0.25, ge=0.01, le=1.0)
+
+
+class JensenShannonResponse(BaseModel):
+    js_divergence: float
+    js_distance: float
+    is_drifted: bool
+    classification: str
+
+
+@router.post(
+    "/scoring/jensen-shannon",
+    response_model=JensenShannonResponse,
+    summary="Evaluate Symmetric Jensen-Shannon Distribution Drift",
+    description="Compute bounded base-2 Jensen-Shannon Divergence and Distance between threat distributions.",
+)
+async def compute_jensen_shannon(payload: JensenShannonRequest) -> JensenShannonResponse:
+    """Calculate Jensen-Shannon divergence and drift flag."""
+    res = JensenShannonDivergenceScorer.evaluate(
+        payload.p_dist,
+        payload.q_dist,
+        drift_threshold=payload.drift_threshold,
+    )
+    return JensenShannonResponse(**res)
+
+
+class SPRTRequest(BaseModel):
+    observations: List[int] = Field(default_factory=lambda: [1, 1, 1, 0, 1])
+    p0_benign: float = Field(0.10, ge=0.01, le=0.49)
+    p1_malicious: float = Field(0.75, ge=0.51, le=0.99)
+    alpha: float = Field(0.05, ge=0.001, le=0.25)
+    beta: float = Field(0.05, ge=0.001, le=0.25)
+
+
+class SPRTResponse(BaseModel):
+    decision: str
+    log_likelihood_ratio: float
+    upper_threshold: float
+    lower_threshold: float
+    samples_evaluated: int
+
+
+@router.post(
+    "/scoring/sprt",
+    response_model=SPRTResponse,
+    summary="Run Wald Sequential Probability Ratio Test (SPRT)",
+    description="Evaluate sequential indicator alerts against Wald stopping boundaries for early confirmation or dismissal.",
+)
+async def compute_sprt(payload: SPRTRequest) -> SPRTResponse:
+    """Run Wald SPRT sequential hypothesis test."""
+    res = SPRTSequentialTester.evaluate_stream(
+        payload.observations,
+        p0_benign=payload.p0_benign,
+        p1_malicious=payload.p1_malicious,
+        alpha=payload.alpha,
+        beta=payload.beta,
+    )
+    return SPRTResponse(**res)
+
+
+class ShapleyAttributionRequest(BaseModel):
+    feed_reliabilities: Dict[str, float] = Field(
+        default_factory=lambda: {"cisa_kev": 0.90, "abuseipdb": 0.65, "urlhaus": 0.70},
+        description="Mapping of reporting feed names to reliability probabilities [0, 1]",
+    )
+
+
+class ShapleyAttributionResponse(BaseModel):
+    joint_confidence: float
+    shapley_values: Dict[str, float]
+
+
+@router.post(
+    "/scoring/shapley-attribution",
+    response_model=ShapleyAttributionResponse,
+    summary="Compute Game-Theoretic Shapley Feed Attribution",
+    description="Compute exact Shapley values decomposing joint Noisy-OR threat confidence across reporting feeds.",
+)
+async def compute_shapley_attribution(payload: ShapleyAttributionRequest) -> ShapleyAttributionResponse:
+    """Calculate exact Shapley feed attributions."""
+    res = ShapleyFeedAttribution.compute_attributions(payload.feed_reliabilities)
+    return ShapleyAttributionResponse(**res)

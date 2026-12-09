@@ -7,6 +7,44 @@ and this project adheres to [Semantic Versioning](https://semver.org/spec/v2.0.0
 
 ---
 
+## [5.0.0] - 2026-12-09
+
+### Added
+- **Edge CDN, Cloud WAF, Reverse Proxy & Enterprise SIEM Exporters**:
+  - FastlyWAFExporter: Fastly Next-Gen WAF / Signal Sciences Edge ACL JSON exporter (/api/v1/export/fastly-waf.json).
+  - AkamaiAppSecExporter: Akamai Network Lists v2 App & API Protector JSON exporter (/api/v1/export/akamai-appsec.json).
+  - HAProxyACLExporter: HAProxy layer-4/7 ACL map file exporter (/api/v1/export/haproxy-acl.map).
+  - NginxGeoDenyExporter: NGINX 
+gx_http_geo_module O(1) radix-tree perimeter blocklist exporter (/api/v1/export/nginx-geo.conf).
+  - ImpervaWAFExporter: Imperva Cloud WAF / Incapsula ACL policy JSON exporter (/api/v1/export/imperva-waf.json).
+  - ChronicleSIEMExporter: Google Security Operations (Chronicle) Reference List exporter (/api/v1/export/chronicle-siem.txt).
+  - SumoLogicCSEExporter: Sumo Logic Cloud SIEM Match List JSON exporter.
+  - SophosXGExporter: Sophos Firewall XGS Third-Party Threat Feed exporter.
+
+- **Next-Gen Multi-Feed Threat Telemetry Collectors**:
+  - GreyNoiseRIOTCollector, PulsediveIOCCollector, BinaryDefenseCollector, StamparmIPsumCollector, FireHOLLevel1Collector, TalosIntelCollector, CleanMXPhishingCollector.
+
+- **Protocol Security, Supply-Chain & Covert Channel Analyzers**:
+  - JA4QFingerprintProcessor: HTTP/3 QUIC Initial transport fingerprint analyzer.
+  - DNSSECValidationProcessor: DNSSEC RRSIG/DS validation and cryptographic downgrade detector.
+  - SPFDMARCSpoofingProcessor: Email SPF/DMARC domain spoofing risk analyzer.
+  - JWTAlgorithmConfusionProcessor: JWT lg:none, kid traversal/SQLi, and jku SSRF detector.
+  - WebSocketC2FrameProcessor: WebSocket covert C2 frame periodicity and masking anomaly detector.
+  - ContainerImageDigestProcessor: OCI container registry and SHA-256 supply-chain digest validator.
+  - StegoLSBPayloadDetector: LSB steganography Pair-of-Values chi-square anomaly detector.
+
+- **Robust Statistics, Sequential Testing & Game-Theoretic Scoring Models**:
+  - HuberRobustAggregator: Outlier-resistant Huber M-estimator consensus engine (/api/v1/scoring/huber-consensus).
+  - JensenShannonDivergenceScorer: Symmetric bounded JSD threat drift evaluator (/api/v1/scoring/jensen-shannon).
+  - SPRTSequentialTester: Wald Sequential Probability Ratio Test for fast IOC confirmation (/api/v1/scoring/sprt).
+  - ShapleyFeedAttribution: Cooperative game-theory exact Shapley feed attribution (/api/v1/scoring/shapley-attribution).
+  - IsolationDepthAnomalyScorer, EWMAControlChartScorer, and BayesianChangepointScorer (BOCPD).
+
+- **CLI Subcommands & Web Portal Expansion**:
+  - Added 8 CLI subcommands (ja4q, dnssec, spf-dmarc, jwt-check, huber-score, sprt, js-drift, shapley).
+  - Added Fastly, Akamai, HAProxy, NGINX, Imperva, and Chronicle cards and client-side preview generators to the Web Portal.
+
+---
 ## [4.5.0] - 2026-11-25
 
 ### Added

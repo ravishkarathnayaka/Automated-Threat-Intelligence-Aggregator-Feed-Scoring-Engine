@@ -42,6 +42,13 @@ from cti_core.processors.pe_imphash_processor import PEImphashProcessor
 from cti_core.processors.tls_ja4ssh_fingerprint_processor import JA4SSHFingerprintProcessor
 from cti_core.processors.tls_sni_proxy_domain_fronting_detector import DomainFrontingDetector
 from cti_core.processors.subdomain_takeover_risk_processor import SubdomainTakeoverProcessor
+from cti_core.processors.quic_ja4q_fingerprint_processor import JA4QFingerprintProcessor
+from cti_core.processors.dnssec_validation_processor import DNSSECValidationProcessor
+from cti_core.processors.spf_dmarc_spoofing_processor import SPFDMARCSpoofingProcessor
+from cti_core.processors.jwt_algorithm_confusion_processor import JWTAlgorithmConfusionProcessor
+from cti_core.processors.websocket_c2_frame_processor import WebSocketC2FrameProcessor
+from cti_core.processors.container_image_digest_processor import ContainerImageDigestProcessor
+from cti_core.processors.stego_lsb_payload_detector import StegoLSBPayloadDetector
 
 __all__ = [
     "refang",
@@ -51,9 +58,16 @@ __all__ = [
     "ASNReputationProcessor",
     "ASNPeerEvaluator",
     "BGPRPKIValidator",
+    "ContainerImageDigestProcessor",
+    "DNSSECValidationProcessor",
     "DomainFrontingDetector",
+    "JA4QFingerprintProcessor",
     "JA4SSHFingerprintProcessor",
+    "JWTAlgorithmConfusionProcessor",
+    "SPFDMARCSpoofingProcessor",
+    "StegoLSBPayloadDetector",
     "SubdomainTakeoverProcessor",
+    "WebSocketC2FrameProcessor",
     "CertificateSerialNormalizer",
     "Deduplicator",
     "DNSTunnelingDetector",

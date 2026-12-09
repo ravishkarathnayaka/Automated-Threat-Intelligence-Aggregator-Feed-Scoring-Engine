@@ -40,10 +40,27 @@ from cti_core.exporters.datadog_siem_exporter import DatadogSIEMExporter
 from cti_core.exporters.traefik_middleware_exporter import TraefikMiddlewareExporter
 from cti_core.exporters.azure_front_door_waf_exporter import AzureFrontDoorWAFExporter
 from cti_core.exporters.auth0_action_threat_guard_exporter import Auth0ActionThreatGuardExporter
+from cti_core.exporters.fastly_waf_exporter import FastlyWAFExporter
+from cti_core.exporters.akamai_appsec_exporter import AkamaiAppSecExporter
+from cti_core.exporters.haproxy_acl_exporter import HAProxyACLExporter
+from cti_core.exporters.nginx_geo_deny_exporter import NginxGeoDenyExporter
+from cti_core.exporters.imperva_waf_exporter import ImpervaWAFExporter
+from cti_core.exporters.chronicle_siem_exporter import ChronicleSIEMExporter
+from cti_core.exporters.sumologic_cse_exporter import SumoLogicCSEExporter
+from cti_core.exporters.sophos_xg_exporter import SophosXGExporter
 
 __all__ = [
+    "AkamaiAppSecExporter",
     "Auth0ActionThreatGuardExporter",
     "AzureFrontDoorWAFExporter",
+    "ChronicleSIEMExporter",
+    "FastlyWAFExporter",
+    "HAProxyACLExporter",
+    "ImpervaWAFExporter",
+    "NginxGeoDenyExporter",
+    "SophosXGExporter",
+    "SumoLogicCSEExporter",
+    "TraefikMiddlewareExporter",
     "AWSNetworkFirewallExporter",
     "AWSWAFv2Exporter",
     "AzureFirewallExporter",

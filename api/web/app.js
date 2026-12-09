@@ -866,6 +866,62 @@ level: high`;
     return JSON.stringify({ type: "IP", name: "Sentinel-Threat-Actors-Blocklist", status: "ACTIVE", gateways }, null, 2);
   }
 
+  if (format === "traefik") {
+    const cidrs = highIocs.filter(i => i.type === "ipv4").map(i => `      - "${i.normalized_value}/32"`);
+    return `apiVersion: traefik.io/v1alpha1\nkind: Middleware\nmetadata:\n  name: sentinel-threat-drop-middleware\n  namespace: traefik-system\nspec:\n  plugin:\n    blockthreats:\n      blockedRanges:\n${cidrs.join('\n')}`;
+  }
+
+  if (format === "azure-front-door") {
+    const rules = highIocs.filter(i => i.type === "ipv4").map((i, idx) => ({
+      name: `BlockThreat_${idx}`,
+      priority: 100 + idx,
+      ruleType: "CustomRule",
+      action: "Block",
+      matchConditions: [{ matchVariable: "RemoteAddr", operator: "IPMatch", matchValues: [`${i.normalized_value}/32`] }]
+    }));
+    return JSON.stringify({ policyName: "SentinelFrontDoorWAFPolicy", customRules: { rules } }, null, 2);
+  }
+
+  if (format === "auth0") {
+    const ips = highIocs.filter(i => i.type === "ipv4").map(i => `"${i.normalized_value}"`);
+    return `exports.onExecutePostLogin = async (event, api) => {\n  const blockedIPs = new Set([${ips.join(', ')}]);\n  if (blockedIPs.has(event.request.ip)) {\n    api.access.deny('High-risk threat actor blocked by SENTINEL CTI');\n  }\n};`;
+  }
+
+  if (format === "fastly") {
+    const entries = highIocs.filter(i => i.type === "ipv4").map(i => ({ op: "create", ip: i.normalized_value, subnet: 32, negated: false }));
+    return JSON.stringify({ acl_name: "sentinel_threat_blocklist", platform: "fastly_ngwaf", total_entries: entries.length, entries }, null, 2);
+  }
+
+  if (format === "akamai") {
+    const list = highIocs.filter(i => i.type === "ipv4").map(i => `${i.normalized_value}/32`);
+    return JSON.stringify({ name: "SENTINEL_CTI_BLOCKLIST", type: "IP", elementCount: list.length, list }, null, 2);
+  }
+
+  if (format === "haproxy") {
+    const lines = ["# SENTINEL CTI Engine - HAProxy ACL Map"];
+    highIocs.filter(i => i.type === "ipv4" || i.type === "domain").forEach(i => lines.push(`${i.normalized_value} deny_cti_score_${Math.round(i.confidence_score)}`));
+    return lines.join("\n");
+  }
+
+  if (format === "nginx") {
+    const lines = ["# SENTINEL CTI Engine - NGINX Geo Perimeter Blocklist", "geo $sentinel_threat_block {", "    default 0;"];
+    highIocs.filter(i => i.type === "ipv4").forEach(i => lines.push(`    ${i.normalized_value}/32 1; # score=${i.confidence_score}`));
+    lines.push("}");
+    return lines.join("\n");
+  }
+
+  if (format === "imperva") {
+    const ips = highIocs.filter(i => i.type === "ipv4").map(i => i.normalized_value);
+    const urls = highIocs.filter(i => i.type === "domain" || i.type === "url").map(i => ({ pattern: "CONTAINS", url: i.normalized_value }));
+    return JSON.stringify({ name: "Sentinel-Imperva-Threat-ACL", policyType: "ACL", enabled: true, policySettings: [{ settingsAction: "BLOCK", policySettingType: "IP", data: { ips } }, { settingsAction: "BLOCK", policySettingType: "URL", data: { urls } }] }, null, 2);
+  }
+
+  if (format === "chronicle") {
+    const lines = ["// Google Security Operations (Chronicle) Reference List: sentinel_high_risk_iocs"];
+    highIocs.forEach(i => lines.push(i.normalized_value));
+    return lines.join("\n");
+  }
+
   return "";
 }
 
@@ -909,7 +965,13 @@ function downloadExport(format) {
     calico: "yaml",
     traefik: "yaml",
     "azure-front-door": "json",
-    auth0: "js"
+    auth0: "js",
+    fastly: "json",
+    akamai: "json",
+    haproxy: "map",
+    nginx: "conf",
+    imperva: "json",
+    chronicle: "txt"
   };
   const ext = extMap[format] || "txt";
   const filename = `threat_intel_${format}.${ext}`;

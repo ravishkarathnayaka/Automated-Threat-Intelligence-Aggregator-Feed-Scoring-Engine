@@ -28,6 +28,12 @@ from cti_core.exporters.calico_policy_exporter import CalicoPolicyExporter
 from cti_core.exporters.traefik_middleware_exporter import TraefikMiddlewareExporter
 from cti_core.exporters.azure_front_door_waf_exporter import AzureFrontDoorWAFExporter
 from cti_core.exporters.auth0_action_threat_guard_exporter import Auth0ActionThreatGuardExporter
+from cti_core.exporters.fastly_waf_exporter import FastlyWAFExporter
+from cti_core.exporters.akamai_appsec_exporter import AkamaiAppSecExporter
+from cti_core.exporters.haproxy_acl_exporter import HAProxyACLExporter
+from cti_core.exporters.nginx_geo_deny_exporter import NginxGeoDenyExporter
+from cti_core.exporters.imperva_waf_exporter import ImpervaWAFExporter
+from cti_core.exporters.chronicle_siem_exporter import ChronicleSIEMExporter
 from cti_core.exporters.k8s_network_policy_exporter import K8sNetworkPolicyExporter
 from cti_core.exporters.microsoft_sentinel_exporter import MicrosoftSentinelExporter
 from cti_core.exporters.misp_exporter import MISPExporter
@@ -1184,4 +1190,187 @@ async def export_auth0_action(
         content=content,
         media_type="application/javascript; charset=utf-8",
         headers={"Content-Disposition": 'inline; filename="auth0_action.js"'},
+    )
+
+@router.get(
+    "/fastly-waf.json",
+    response_class=Response,
+    summary="Export Fastly Next-Gen WAF Edge ACL JSON",
+    description="Fastly Next-Gen WAF / Signal Sciences Edge ACL batch JSON payload.",
+)
+async def export_fastly_waf(
+    min_score: float = Query(75.0, ge=0.0, le=100.0, description="Minimum confidence score threshold"),
+    acl_name: str = Query("sentinel_threat_blocklist", description="Fastly Edge ACL name"),
+    session: AsyncSession = Depends(get_db_session),
+) -> Response:
+    """Stream Fastly Next-Gen WAF Edge ACL JSON."""
+    stmt = (
+        select(IndicatorModel)
+        .where(
+            IndicatorModel.is_whitelisted.is_(False),
+            IndicatorModel.confidence_score >= min_score,
+        )
+        .order_by(IndicatorModel.confidence_score.desc())
+    )
+    result = await session.execute(stmt)
+    indicators = result.scalars().all()
+
+    content = FastlyWAFExporter.export_acl_json(indicators, acl_name=acl_name, min_score=min_score)
+    return Response(
+        content=content,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": 'inline; filename="fastly_waf_acl.json"'},
+    )
+
+
+@router.get(
+    "/akamai-appsec.json",
+    response_class=Response,
+    summary="Export Akamai Edge Network List JSON",
+    description="Akamai Network Lists v2 IP blocklist JSON payload.",
+)
+async def export_akamai_appsec(
+    min_score: float = Query(75.0, ge=0.0, le=100.0, description="Minimum confidence score threshold"),
+    list_name: str = Query("SENTINEL_CTI_BLOCKLIST", description="Akamai Network List name"),
+    session: AsyncSession = Depends(get_db_session),
+) -> Response:
+    """Stream Akamai AppSec Network List JSON."""
+    stmt = (
+        select(IndicatorModel)
+        .where(
+            IndicatorModel.is_whitelisted.is_(False),
+            IndicatorModel.confidence_score >= min_score,
+        )
+        .order_by(IndicatorModel.confidence_score.desc())
+    )
+    result = await session.execute(stmt)
+    indicators = result.scalars().all()
+
+    content = AkamaiAppSecExporter.export_network_list_json(indicators, list_name=list_name, min_score=min_score)
+    return Response(
+        content=content,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": 'inline; filename="akamai_network_list.json"'},
+    )
+
+
+@router.get(
+    "/haproxy-acl.map",
+    response_class=Response,
+    summary="Export HAProxy Edge ACL Map",
+    description="HAProxy layer-4/7 ACL map file for automated perimeter drop enforcement.",
+)
+async def export_haproxy_acl(
+    min_score: float = Query(75.0, ge=0.0, le=100.0, description="Minimum confidence score threshold"),
+    session: AsyncSession = Depends(get_db_session),
+) -> Response:
+    """Stream HAProxy ACL map file."""
+    stmt = (
+        select(IndicatorModel)
+        .where(
+            IndicatorModel.is_whitelisted.is_(False),
+            IndicatorModel.confidence_score >= min_score,
+        )
+        .order_by(IndicatorModel.confidence_score.desc())
+    )
+    result = await session.execute(stmt)
+    indicators = result.scalars().all()
+
+    content = HAProxyACLExporter.export_acl_map(indicators, min_score=min_score)
+    return Response(
+        content=content,
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": 'inline; filename="haproxy_sentinel.map"'},
+    )
+
+
+@router.get(
+    "/nginx-geo.conf",
+    response_class=Response,
+    summary="Export NGINX Geo Perimeter Blocklist",
+    description="NGINX ngx_http_geo_module blocklist configuration snippet.",
+)
+async def export_nginx_geo(
+    min_score: float = Query(75.0, ge=0.0, le=100.0, description="Minimum confidence score threshold"),
+    session: AsyncSession = Depends(get_db_session),
+) -> Response:
+    """Stream NGINX geo deny configuration."""
+    stmt = (
+        select(IndicatorModel)
+        .where(
+            IndicatorModel.is_whitelisted.is_(False),
+            IndicatorModel.confidence_score >= min_score,
+        )
+        .order_by(IndicatorModel.confidence_score.desc())
+    )
+    result = await session.execute(stmt)
+    indicators = result.scalars().all()
+
+    content = NginxGeoDenyExporter.export_nginx_geo_conf(indicators, min_score=min_score)
+    return Response(
+        content=content,
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": 'inline; filename="nginx_sentinel_geo.conf"'},
+    )
+
+
+@router.get(
+    "/imperva-waf.json",
+    response_class=Response,
+    summary="Export Imperva Cloud WAF ACL Policy JSON",
+    description="Imperva Cloud WAF / Incapsula IP and URL block policy JSON.",
+)
+async def export_imperva_waf(
+    min_score: float = Query(75.0, ge=0.0, le=100.0, description="Minimum confidence score threshold"),
+    policy_name: str = Query("Sentinel-Imperva-Threat-ACL", description="Imperva ACL policy name"),
+    session: AsyncSession = Depends(get_db_session),
+) -> Response:
+    """Stream Imperva Cloud WAF policy JSON."""
+    stmt = (
+        select(IndicatorModel)
+        .where(
+            IndicatorModel.is_whitelisted.is_(False),
+            IndicatorModel.confidence_score >= min_score,
+        )
+        .order_by(IndicatorModel.confidence_score.desc())
+    )
+    result = await session.execute(stmt)
+    indicators = result.scalars().all()
+
+    content = ImpervaWAFExporter.export_waf_policy_json(indicators, policy_name=policy_name, min_score=min_score)
+    return Response(
+        content=content,
+        media_type="application/json; charset=utf-8",
+        headers={"Content-Disposition": 'inline; filename="imperva_waf_policy.json"'},
+    )
+
+
+@router.get(
+    "/chronicle-siem.txt",
+    response_class=Response,
+    summary="Export Google Chronicle SIEM Reference List",
+    description="Google Security Operations (Chronicle) Reference List for YARA-L UDM rules.",
+)
+async def export_chronicle_siem(
+    min_score: float = Query(75.0, ge=0.0, le=100.0, description="Minimum confidence score threshold"),
+    list_name: str = Query("sentinel_high_risk_iocs", description="Chronicle Reference List name"),
+    session: AsyncSession = Depends(get_db_session),
+) -> Response:
+    """Stream Google Chronicle SIEM Reference List."""
+    stmt = (
+        select(IndicatorModel)
+        .where(
+            IndicatorModel.is_whitelisted.is_(False),
+            IndicatorModel.confidence_score >= min_score,
+        )
+        .order_by(IndicatorModel.confidence_score.desc())
+    )
+    result = await session.execute(stmt)
+    indicators = result.scalars().all()
+
+    content = ChronicleSIEMExporter.export_reference_list(indicators, list_name=list_name, min_score=min_score)
+    return Response(
+        content=content,
+        media_type="text/plain; charset=utf-8",
+        headers={"Content-Disposition": 'inline; filename="chronicle_reference_list.txt"'},
     )
